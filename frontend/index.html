@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>TFTeam</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://db.onlinewebfonts.com/c/2c37f3699d9728b566e9bdc5b11e5180?family=Beaufort+W01+Regular" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+<div id="app">
+    <header>
+        <div class="icon"><img src="assets/icon.svg"/>TFTeam</div>
+        <div class="tabs-container">
+            <button 
+                :class="['tab-btn', { active: activeTab === 'champions' }]" 
+                @click="activeTab = 'champions'">
+                Champions
+            </button>
+            <button 
+                :class="['tab-btn', { active: activeTab === 'items' }]" 
+                @click="activeTab = 'items'">
+                Items
+            </button>
+        </div>
+    </header>
+
+    <div class="app">
+        
+        <div class="comp">
+            <div class="traits">
+                <h2>Traits</h2>
+                <div>
+                    <div v-for="syn in sortedSynergies" :key="syn.trait" class="trait-row"> 
+                        <div class="number" :style="{ backgroundColor: syn.current >= syn.breakpoints[0] ? '#4431e7' : 'gray' }">
+                            {{ syn.current }}
+                        </div>
+                        <div>
+                            <span style="font-weight: 700;">{{ syn.trait }}</span>
+                            <div style="font-size: 16px;">
+                                <span v-for="(bp, index) in syn.breakpoints" :key="bp">
+                                    <span :style="{ 
+                                        color: syn.current >= bp ? '#4431e7' : 'gray', 
+                                        fontWeight: syn.current >= bp ? '900' : '500',
+                                    }">{{ bp }}</span>
+                                    <span v-if="index < syn.breakpoints.length - 1" style="color: gray;"> / </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="width: 100%; display: flex; flex-direction: column; gap: 20px;">
+                <div class="team">
+                    <div style="display: flex; height: 40px; justify-content: space-between; align-items: center; margin: 0 10px 15px 10px;">
+                        <h2 style="margin: 0;">Team</h2>
+                        <button v-if="activeTab === 'champions'" @click="getRecommendations" :disabled="team.length === 0 || isLoading" class="calc-btn">
+                            {{ isLoading ? 'Searching...' : 'Recommend' }}
+                        </button>
+                    </div>
+                    <div>
+                        <div v-for="index in 10" :key="index" @click="team[index - 1] ? removeFromTeam(index - 1) : null">
+                            <div v-if="team[index - 1]" :style="{backgroundColor: getCostColor(team[index - 1].cost),}">
+                                <span style="font-size: 18px; font-weight: 700;">{{ team[index - 1].name }}</span>
+                                <span style="white-space: pre-line;">{{ team[index - 1].traits.join("\n")}}</span>
+                            </div>
+                            <div v-else></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'champions' && recommendations" class="recommendations">
+                    <h2>Recommendations</h2>
+                    <div class="rec-container">
+                        <div v-if="recommendations['1_slot']?.length" class="rec-section">
+                            <div class="rec-item-row">
+                                <span class="slot-indicator">1 ></span>
+                                <span v-for="(combo, idx) in recommendations['1_slot'].slice(0, 2)" :key="'1-'+idx" class="combo-group">
+                                    <span v-for="champName in combo.champions" :key="champName">
+                                        <button class="rec-champ-btn" @click="addChampionByName(champName)">{{ champName }}</button>
+                                    </span>
+                                    <span v-if="idx < Math.min(recommendations['1_slot'].length, 2) - 1" class="combo-separator"> | </span>
+                                </span>
+                            </div>
+                        </div>
+                        <div v-if="recommendations['2_slots']?.length" class="rec-section">
+                            <div class="rec-item-row">
+                                <span class="slot-indicator">2 ></span>
+                                <span v-for="(combo, idx) in recommendations['2_slots'].slice(0, 2)" :key="'2-'+idx" class="combo-group">
+                                    <span v-for="champName in combo.champions" :key="champName">
+                                        <button class="rec-champ-btn" @click="addChampionByName(champName)">{{ champName }}</button>
+                                    </span>
+                                    <span v-if="idx < Math.min(recommendations['2_slots'].length, 2) - 1" class="combo-separator"> | </span>
+                                </span>
+                            </div>
+                        </div>
+                        <div v-if="recommendations['3_slots']?.length" class="rec-section">
+                            <div class="rec-item-row">
+                                <span class="slot-indicator">3 ></span>
+                                <span v-for="(combo, idx) in recommendations['3_slots'].slice(0, 2)" :key="'3-'+idx" class="combo-group">
+                                    <span v-for="champName in combo.champions" :key="champName">
+                                        <button class="rec-champ-btn" @click="addChampionByName(champName)" :title="getChampionTraits(champName)">{{ champName }}</button>
+                                    </span>
+                                    <span v-if="idx < Math.min(recommendations['3_slots'].length, 2) - 1" class="combo-separator"> | </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="flex: 1; padding: 20px;">
+            
+            <div v-if="activeTab === 'champions'" class="tab-content champions">
+                <div class="search">
+                    <h2>Champions</h2>
+                    <input v-model="searchQuery" type="text" placeholder="Enter champion...">
+                </div>
+                <div>
+                    <div v-if="isInitialLoading">
+                        <p>Pobieranie bohaterów z bazy Neo4j...</p>
+                    </div>
+                    <div v-else v-for="(champs, cost) in filteredChampionsByCost" :key="cost" v-show="champs.length > 0">
+                        <h3>{{ cost }} cost</h3>
+                        <div class="champions-list">
+                            <div v-for="champ in champs" :key="champ.name" class="champion-wrapper">
+                                <button @click="addToTeam(champ)" :disabled="team.includes(champ) || team.length >= 10" :style="{ borderColor: getCostColor(champ.cost)}" :title="champ.traits ? champ.traits.join(', ') : ''">
+                                    <span>{{ champ.name }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-if="!isInitialLoading && Object.values(filteredChampionsByCost).flat().length === 0">
+                        Nie znaleziono bohaterów spełniających kryteria.
+                    </p>
+                </div>
+            </div>
+
+            <div v-if="activeTab === 'items'" class="items">
+                <div class="search">
+                    <h2>Items</h2>
+                </div>
+                <h3>Components</h3>
+                <div class="components-grid">
+                    <div v-for="comp in componentsData" :key="comp.name" class="component-item" @click="addComponent(comp.name)">
+                        <div><img :src="'assets/components/' + comp.img" :alt="comp.name" :title="comp.name"></div>
+                    </div>
+                </div>
+                <h3>Inventory</h3>
+                <p v-if="inventory.length === 0" class="empty-state">Add components to your inventory.</p>
+                <div class="inventory-grid">
+                    <div v-for="(itemName, index) in inventory" :key="index" class="inventory-item" @click="removeComponent(index)">
+                        <div><img :src="'assets/components/' + getComponentImg(itemName)" :alt="itemName" :title="itemName"></div>
+                    </div>
+                </div>
+                <div class="search" style="height: 0;"></div>
+                <h3>Recommendations</h3>
+                <p v-if="itemRecommendations.length === 0" class="empty-state">No recommendations. Add champions and components.</p>
+                <div v-else class="recommendations-list">
+                    <div v-for="rec in itemRecommendations" :key="rec.champion + rec.item" class="recommendation-item">
+                        <div class="rec-text">
+                            <span class="item-name">{{ rec.item }}</span>
+                            <span class="arrow">➔</span>
+                            <span class="champ-name">{{ rec.champion }}</span>
+                        </div>
+                        <div class="rec-images">
+                            <img v-for="(recipeItem, rIndex) in rec.recipe" :key="rIndex" :src="'assets/components/' + getComponentImg(recipeItem)" :alt="recipeItem" class="recipe-img" :title="recipeItem">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> 
+</div> 
+<script src="app.js"></script>
+</body>
+</html>

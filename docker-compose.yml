@@ -1,0 +1,32 @@
+services:
+  neo4j:
+    image: neo4j:latest
+    container_name: tft_neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/password
+    volumes:
+      - ./data:/data
+  api:
+    build: .
+    container_name: tft_api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - neo4j
+    volumes:
+      - .:/app
+    environment:
+    - PYTHONPATH=/app
+
+  frontend:
+    image: nginx:alpine
+    container_name: tft_frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    depends_on:
+      - api

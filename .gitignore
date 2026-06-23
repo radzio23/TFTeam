@@ -1,0 +1,80 @@
+# ==========================================
+# PYTHON & FASTAPI
+# ==========================================
+# Środowiska wirtualne
+venv/
+.venv/
+env/
+.env/
+
+# Pliki tymczasowe i cache Pythona
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# ==========================================
+# DOCKER & ZMIENNE ŚRODOWISKOWE
+# ==========================================
+# Nigdy nie komituj plików z hasłami i kluczami API!
+.env
+.env.local
+docker-compose.override.yml
+
+# ==========================================
+# NEO4J & BAZA DANYCH (Wolumeny Dockera)
+# ==========================================
+# Zabezpiecza przed wrzuceniem całej bazy grafowej do repozytorium, 
+# jeśli zmapowałeś lokalne foldery do kontenera Neo4j.
+data/
+neo4j/data/
+neo4j/logs/
+neo4j/import/
+neo4j/plugins/
+
+# ==========================================
+# FRONTEND (Vue.js)
+# ==========================================
+# Choć używasz obecnie Vanilla JS z Vue, to na wypadek 
+# przyszłego użycia Node.js lub buildów (np. Vite/Webpack):
+node_modules/
+dist/
+dist-ssr/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ==========================================
+# SYSTEMOWE & IDE (Visual Studio Code, itp.)
+# ==========================================
+# Mac OS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+$RECYCLE.BIN/
+
+# Edytory kodu
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==========================================
+# RAPORTY & DOKUMENTACJA (LaTeX)
+# ==========================================
+# Pliki tymczasowe generowane podczas kompilacji plików .tex do PDF
+*.aux
+*.bbl
+*.blg
+*.fls
+*.log
+*.out
+*.toc
+*.fdb_latexmk
+*.synctex.gz
+# Odkomentuj poniższą linię, jeśli NIE chcesz trzymać gotowych PDF-ów w repozytorium:
+# *.pdf
